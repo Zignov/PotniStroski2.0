@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+openpyxl
+jinja2
+httpx
+pywebview
+pyinstaller

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Potni stroški</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 16px;
+            background: #f7f7f7;
+            color: #222;
+        }
+
+        h1, h2 {
+            margin-bottom: 10px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .summary-item {
+            background: #f1f8f4;
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid #d8eedd;
+        }
+
+        .summary-label {
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 6px;
+        }
+
+        .summary-value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #1b4332;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            background: #2d6a4f;
+            color: white;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #1f513b;
+        }
+
+        .secondary {
+            background: #3a86ff;
+        }
+
+        .secondary:hover {
+            background: #2d6fd1;
+        }
+
+        .message {
+            margin-top: 12px;
+            padding: 10px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .success {
+            background: #d8f3dc;
+            color: #1b4332;
+        }
+
+        .error {
+            background: #ffd6d6;
+            color: #7f1d1d;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: white;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background: #e9f5ee;
+        }
+
+        @media (max-width: 700px) {
+            .grid,
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Potni stroški</h1>
+
+    <div class="card">
+        <h2>Dodaj zaposlenega</h2>
+        <form id="employee-form" class="grid">
+            <div>
+                <label for="employee_full_name">Ime in priimek</label>
+                <input type="text" id="employee_full_name" required>
+            </div>
+    
+            <div>
+                <label for="employee_city">Kraj</label>
+                <input type="text" id="employee_city">
+            </div>
+    
+            <div class="full">
+                <label for="employee_address">Naslov</label>
+                <input type="text" id="employee_address">
+            </div>
+    
+            <div class="full">
+                <button type="submit">Shrani zaposlenega</button>
+            </div>
+        </form>
+    
+        <div style="margin-top: 16px;">
+            <label for="delete_employee_id">Izbriši zaposlenega</label>
+            <select id="delete_employee_id"></select>
+            <button id="delete-employee-btn" type="button" class="secondary" style="margin-top: 8px;">
+                Izbriši zaposlenega
+            </button>
+        </div>
+    
+        <div id="employee-message" class="message"></div>
+    </div>
+
+    <div class="card">
+        <h2>Dodaj vozilo</h2>
+        <form id="vehicle-form" class="grid">
+            <div>
+                <label for="vehicle_make_model">Znamka / model</label>
+                <input type="text" id="vehicle_make_model" required>
+            </div>
+    
+            <div>
+                <label for="vehicle_registration">Registrska tablica</label>
+                <input type="text" id="vehicle_registration">
+            </div>
+    
+            <div class="full">
+                <button type="submit">Shrani vozilo</button>
+            </div>
+        </form>
+    
+        <div style="margin-top: 16px;">
+            <label for="delete_vehicle_id">Izbriši vozilo</label>
+            <select id="delete_vehicle_id"></select>
+            <button id="delete-vehicle-btn" type="button" class="secondary" style="margin-top: 8px;">
+                Izbriši vozilo
+            </button>
+        </div>
+    
+        <div id="vehicle-message" class="message"></div>
+    </div>
+
+    <div class="card">
+        <h2 id="trip-form-title">Dodaj pot</h2>
+        <form id="trip-form" class="grid">
+            <input type="hidden" id="editing_trip_id">
+    
+            <div>
+                <label for="employee_id">Zaposleni</label>
+                <select id="employee_id" required></select>
+            </div>
+    
+            <div>
+                <label for="vehicle_id">Vozilo</label>
+                <select id="vehicle_id"></select>
+            </div>
+    
+            <div>
+                <label for="trip_date">Datum</label>
+                <input type="date" id="trip_date" required>
+            </div>
+    
+            <div>
+                <label for="departure_time">Ura odhoda</label>
+                <input type="time" id="departure_time" required>
+            </div>
+    
+            <div class="full">
+                <label for="purpose">Namen poti</label>
+                <input type="text" id="purpose" required>
+            </div>
+    
+            <div>
+                <label for="origin">Začetek</label>
+                <input type="text" id="origin" required>
+            </div>
+    
+            <div>
+                <label for="destination">Cilj</label>
+                <input type="text" id="destination" required>
+            </div>
+    
+            <div class="full">
+                <label for="is_round_trip" style="display:flex; align-items:center; gap:8px; font-weight:bold;">
+                    <input type="checkbox" id="is_round_trip" style="width:auto; margin:0;">
+                    Povratna pot
+                </label>
+            </div>
+    
+            <div class="full">
+                <button type="button" id="calculate-distance-btn">Izračunaj kilometre</button>
+            </div>
+    
+            <div class="full">
+                <label for="route_text">Relacija</label>
+                <input type="text" id="route_text" placeholder="npr. Ljubljana - Kranj - Ljubljana" readonly>
+            </div>
+    
+            <div>
+                <label for="kilometers">Kilometri</label>
+                <input type="number" id="kilometers" step="0.01" min="0.01" required>
+            </div>
+    
+            <div>
+                <label for="estimated_duration">Predviden čas vožnje (min)</label>
+                <input type="number" id="estimated_duration" min="0">
+            </div>
+    
+            <div>
+                <label for="estimated_arrival_time">Predviden prihod</label>
+                <input type="time" id="estimated_arrival_time">
+            </div>
+    
+            <div>
+                <label for="reimbursement_rate">Tarifa (€/km)</label>
+                <input type="number" id="reimbursement_rate" step="0.01" min="0.01" value="0.43" required>
+            </div>
+    
+            <div>
+                <button type="submit" id="trip-submit-btn">Shrani pot</button>
+            </div>
+    
+            <div>
+                <button type="button" id="trip-cancel-btn" class="secondary" style="display:none;">Prekliči urejanje</button>
+            </div>
+        </form>
+    
+        <div id="trip-message" class="message"></div>
+    </div>
+    
+        <div id="trip-message" class="message"></div>
+    </div>
+
+    <div class="card">
+        <h2>Mesečni obračun</h2>
+        <div class="grid">
+            <div>
+                <label for="report_employee_id">Zaposleni</label>
+                <select id="report_employee_id" required></select>
+            </div>
+
+            <div>
+                <label for="report_month">Mesec</label>
+                <input type="number" id="report_month" min="1" max="12" required>
+            </div>
+
+            <div>
+                <label for="report_year">Leto</label>
+                <input type="number" id="report_year" min="2000" max="2100" required>
+            </div>
+
+            <div style="display:flex; align-items:end;">
+                <button id="refresh-summary-btn" type="button">Osveži povzetek</button>
+            </div>
+
+            <div class="full" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                <button id="export-btn" class="secondary" type="button">Izvozi mesec</button>
+                <button id="export-year-btn" type="button">Izvozi leto</button>
+            </div>
+        </div>
+
+        <div class="summary-grid">
+            <div class="summary-item">
+                <div class="summary-label">Število poti</div>
+                <div class="summary-value" id="summary-total-trips">0</div>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-label">Skupni kilometri</div>
+                <div class="summary-value" id="summary-total-kilometers">0.00</div>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-label">Skupni znesek (€)</div>
+                <div class="summary-value" id="summary-total-amount">0.00</div>
+            </div>
+        </div>
+
+        <div id="summary-message" class="message"></div>
+    </div>
+
+    <div class="card">
+        <h2>Seznam poti</h2>
+        <button id="refresh-trips-btn" type="button">Osveži seznam</button>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Datum</th>
+                    <th>Namen</th>
+                    <th>Relacija</th>
+                    <th>Kilometri</th>
+                    <th>Znesek</th>
+                    <th>Akcije</th>
+                </tr>
+            </thead>
+            <tbody id="trips-table-body">
+                <tr>
+                    <td colspan="7">Ni podatkov.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

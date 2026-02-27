@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+
+build/
+dist/
+*.spec
+
+.DS_Store
+
+travel_expenses.db
+*.db
+
+venv/
+.venv/
