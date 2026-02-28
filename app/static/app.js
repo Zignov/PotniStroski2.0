@@ -10,6 +10,28 @@ function capitalizeWords(value) {
         .join(" ");
 }
 
+async function loadLocationSuggestions(query = "") {
+    const data = await fetchJSON(`/locations/?q=${encodeURIComponent(query)}`);
+    const datalist = document.getElementById("location-suggestions");
+
+    datalist.innerHTML = data
+        .map(location => `<option value="${location.name}"></option>`)
+        .join("");
+}
+
+function attachLocationAutocomplete() {
+    const originInput = document.getElementById("origin");
+    const destinationInput = document.getElementById("destination");
+
+    const handler = async (event) => {
+        const value = event.target.value.trim();
+        await loadLocationSuggestions(value);
+    };
+
+    originInput.addEventListener("input", handler);
+    destinationInput.addEventListener("input", handler);
+}
+
 function addMinutesToTimeString(timeValue, minutesToAdd) {
     if (!timeValue) {
         return "";
@@ -26,10 +48,21 @@ function addMinutesToTimeString(timeValue, minutesToAdd) {
 }
 
 function updateEstimatedArrival() {
-    const departureTime = document.getElementById("departure_time").value;
+    const departureRaw = document.getElementById("departure_time").value;
     const duration = Number(document.getElementById("estimated_duration").value || 0);
 
-    document.getElementById("estimated_arrival_time").value = addMinutesToTimeString(departureTime, duration);
+    if (!departureRaw) {
+        document.getElementById("estimated_arrival_time").value = "";
+        return;
+    }
+
+    try {
+        const departureTime = normalizeTimeString(departureRaw);
+        document.getElementById("departure_time").value = departureTime;
+        document.getElementById("estimated_arrival_time").value = addMinutesToTimeString(departureTime, duration);
+    } catch {
+        // user is still typing, ignore until valid
+    }
 }
 
 function calculateMinutesBetweenTimes(startTime, endTime) {
@@ -50,16 +83,61 @@ function calculateMinutesBetweenTimes(startTime, endTime) {
     return endTotal - startTotal;
 }
 
-function updateDurationFromArrival() {
-    const departureTime = document.getElementById("departure_time").value;
-    const arrivalTime = document.getElementById("estimated_arrival_time").value;
 
-    if (!departureTime || !arrivalTime) {
+function formatDateForDisplay(dateObj) {
+    const day = String(dateObj.getDate()).padStart(2, "0");
+    const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const year = dateObj.getFullYear();
+    return `${day}.${month}.${year}`;
+}
+
+function convertDisplayDateToIso(displayDate) {
+    const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(displayDate.trim());
+    if (!match) {
+        throw new Error("Datum mora biti v obliki DD.MM.YYYY");
+    }
+
+    const [, day, month, year] = match;
+    return `${year}-${month}-${day}`;
+}
+
+function normalizeTimeString(value) {
+    const trimmed = value.trim();
+    const match = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+    if (!match) {
+        throw new Error("Ura mora biti v obliki HH:MM");
+    }
+
+    let hours = Number(match[1]);
+    let minutes = Number(match[2]);
+
+    if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+        throw new Error("Neveljavna ura");
+    }
+
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+function updateDurationFromArrival() {
+    const departureRaw = document.getElementById("departure_time").value;
+    const arrivalRaw = document.getElementById("estimated_arrival_time").value;
+
+    if (!departureRaw || !arrivalRaw) {
         return;
     }
 
-    const duration = calculateMinutesBetweenTimes(departureTime, arrivalTime);
-    document.getElementById("estimated_duration").value = duration;
+    try {
+        const departureTime = normalizeTimeString(departureRaw);
+        const arrivalTime = normalizeTimeString(arrivalRaw);
+
+        document.getElementById("departure_time").value = departureTime;
+        document.getElementById("estimated_arrival_time").value = arrivalTime;
+
+        const duration = calculateMinutesBetweenTimes(departureTime, arrivalTime);
+        document.getElementById("estimated_duration").value = duration;
+    } catch {
+        // user is still typing, ignore until valid
+    }
 }
 
 async function fetchJSON(url, options = {}) {
@@ -130,6 +208,7 @@ function resetSummary() {
 function resetTripForm(keepSelections = true) {
     const selectedEmployee = document.getElementById("employee_id").value;
     const selectedVehicle = document.getElementById("vehicle_id").value;
+    const selectedDate = document.getElementById("trip_date").value;
 
     editingTripId = null;
     document.getElementById("editing_trip_id").value = "";
@@ -141,16 +220,19 @@ function resetTripForm(keepSelections = true) {
     document.getElementById("reimbursement_rate").value = "0.43";
     document.getElementById("estimated_duration").value = "";
     document.getElementById("estimated_arrival_time").value = "";
-    document.getElementById("is_round_trip").checked = false;
+    document.getElementById("is_round_trip").checked = true;
+    document.getElementById("origin").value = "Šmartno Cerklje";
+    document.getElementById("departure_time").value = "08:00";
 
     if (keepSelections) {
         document.getElementById("employee_id").value = selectedEmployee;
         document.getElementById("vehicle_id").value = selectedVehicle;
+        document.getElementById("trip_date").value = selectedDate;
+    } else {
+        const now = new Date();
+        document.getElementById("trip_date").value = formatDateForDisplay(now);
     }
 
-    const now = new Date();
-    document.getElementById("trip_date").value = now.toISOString().split("T")[0];
-    document.getElementById("departure_time").value = "08:00";
     updateEstimatedArrival();
 }
 
@@ -463,8 +545,8 @@ async function submitTripForm(event) {
     document.getElementById("route_text").value = routeTextValue;
 
     const payload = {
-        trip_date: document.getElementById("trip_date").value,
-        departure_time: document.getElementById("departure_time").value,
+        trip_date: convertDisplayDateToIso(document.getElementById("trip_date").value),
+        departure_time: normalizeTimeString(document.getElementById("departure_time").value),
         purpose: document.getElementById("purpose").value,
         origin: originValue,
         destination: destinationValue,
@@ -527,8 +609,9 @@ function startEditTrip(tripId) {
 
     document.getElementById("employee_id").value = String(trip.employee_id);
     document.getElementById("vehicle_id").value = trip.vehicle_id ? String(trip.vehicle_id) : "";
-    document.getElementById("trip_date").value = trip.trip_date;
-    document.getElementById("departure_time").value = trip.departure_time || "08:00";
+    const [year, month, day] = trip.trip_date.split("-");
+    document.getElementById("trip_date").value = `${day}.${month}.${year}`;
+    document.getElementById("departure_time").value = (trip.departure_time || "08:00").slice(0, 5);
     document.getElementById("purpose").value = trip.purpose;
     document.getElementById("origin").value = trip.origin;
     document.getElementById("destination").value = trip.destination;
@@ -601,12 +684,15 @@ function exportYearlyReport() {
 
 function setDefaultDates() {
     const today = new Date();
-    const isoDate = today.toISOString().split("T")[0];
 
-    document.getElementById("trip_date").value = isoDate;
+    document.getElementById("trip_date").value = formatDateForDisplay(today);
     document.getElementById("departure_time").value = "08:00";
+    document.getElementById("origin").value = "Šmartno Cerklje";
+    document.getElementById("is_round_trip").checked = true;
+
     document.getElementById("report_month").value = today.getMonth() + 1;
     document.getElementById("report_year").value = today.getFullYear();
+
     updateEstimatedArrival();
 }
 
@@ -617,6 +703,8 @@ async function initPage() {
         await loadVehicles();
         await loadTrips();
         await loadMonthlySummary();
+        await loadLocationSuggestions();
+        attachLocationAutocomplete();
         resetTripForm(true);
 
         document.getElementById("employee-form").addEventListener("submit", submitEmployeeForm);

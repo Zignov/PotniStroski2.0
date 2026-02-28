@@ -222,12 +222,12 @@
     
             <div>
                 <label for="trip_date">Datum</label>
-                <input type="date" id="trip_date" required>
+                <input type="text" id="trip_date" placeholder="DD.MM.YYYY" required>
             </div>
     
             <div>
                 <label for="departure_time">Ura odhoda</label>
-                <input type="time" id="departure_time" required>
+                <input type="text" id="departure_time" placeholder="HH:MM" required>
             </div>
     
             <div class="full">
@@ -237,13 +237,12 @@
     
             <div>
                 <label for="origin">Začetek</label>
-                <input type="text" id="origin" required>
+                <input type="text" id="origin" list="location-suggestions" required>
             </div>
     
             <div>
                 <label for="destination">Cilj</label>
-                <input type="text" id="destination" required>
-            </div>
+                <input type="text" id="destination" list="location-suggestions" required>            </div>
     
             <div class="full">
                 <label for="is_round_trip" style="display:flex; align-items:center; gap:8px; font-weight:bold;">
@@ -273,7 +272,7 @@
     
             <div>
                 <label for="estimated_arrival_time">Predviden prihod</label>
-                <input type="time" id="estimated_arrival_time">
+                <input type="text" id="estimated_arrival_time" placeholder="HH:MM">
             </div>
     
             <div>
@@ -367,6 +366,7 @@
         </table>
     </div>
 
+    <datalist id="location-suggestions"></datalist>
     <script src="/static/app.js"></script>
 </body>
 </html>

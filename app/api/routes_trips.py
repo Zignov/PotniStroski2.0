@@ -9,8 +9,20 @@ from app.models.trip import Trip
 from app.models.employee import Employee
 from app.models.vehicle import Vehicle
 from app.schemas.trip import TripCreate, TripUpdate, TripResponse
+from app.models.location import Location
 
 router = APIRouter(prefix="/trips", tags=["Trips"])
+
+
+
+def save_location_if_missing(db: Session, location_name: str):
+    normalized = location_name.strip().title()
+    if not normalized:
+        return
+
+    existing = db.query(Location).filter(Location.name == normalized).first()
+    if not existing:
+        db.add(Location(name=normalized))
 
 
 @router.post("/", response_model=TripResponse)
@@ -23,6 +35,7 @@ def create_trip(payload: TripCreate, db: Session = Depends(get_db)):
         vehicle = db.query(Vehicle).filter(Vehicle.id == payload.vehicle_id).first()
         if not vehicle:
             raise HTTPException(status_code=404, detail="Vehicle not found")
+        
 
     reimbursement_amount = round(payload.kilometers * payload.reimbursement_rate, 2)
 
@@ -42,6 +55,8 @@ def create_trip(payload: TripCreate, db: Session = Depends(get_db)):
         vehicle_id=payload.vehicle_id,
     )
 
+    save_location_if_missing(db, payload.origin)
+    save_location_if_missing(db, payload.destination)
     db.add(trip)
     db.commit()
     db.refresh(trip)
@@ -88,6 +103,7 @@ def update_trip(trip_id: int, payload: TripUpdate, db: Session = Depends(get_db)
         if not vehicle:
             raise HTTPException(status_code=404, detail="Vehicle not found")
 
+
     trip.trip_date = payload.trip_date
     trip.departure_time = payload.departure_time
     trip.purpose = payload.purpose
@@ -102,6 +118,8 @@ def update_trip(trip_id: int, payload: TripUpdate, db: Session = Depends(get_db)
     trip.employee_id = payload.employee_id
     trip.vehicle_id = payload.vehicle_id
 
+    save_location_if_missing(db, payload.origin)
+    save_location_if_missing(db, payload.destination)
     db.commit()
     db.refresh(trip)
     return trip
