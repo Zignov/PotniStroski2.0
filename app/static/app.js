@@ -665,7 +665,7 @@ function exportMonthlyReport() {
         return;
     }
 
-    const url = `http://127.0.0.1:8000/reports/monthly/export?employee_id=${employeeId}&year=${year}&month=${month}`;
+    const url = `http://127.0.0.1:8010/reports/monthly/export?employee_id=${employeeId}&year=${year}&month=${month}`;
     openDownloadUrl(url);
 }
 
@@ -678,7 +678,7 @@ function exportYearlyReport() {
         return;
     }
 
-    const url = `http://127.0.0.1:8000/reports/yearly/export?employee_id=${employeeId}&year=${year}`;
+    const url = `http://127.0.0.1:8010/reports/yearly/export?employee_id=${employeeId}&year=${year}`;
     openDownloadUrl(url);
 }
 
